@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Leaderboard | Online Examination System</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  
+    <style>
+        .leaderboard-card { padding: 0; overflow: hidden; }
+        .modern-table { width: 100%; border-collapse: collapse; text-align: left; }
+        .modern-table th { padding: 20px; background: rgba(99, 102, 241, 0.05); color: var(--secondary); font-weight: 600; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 1px; }
+        .modern-table td { padding: 20px; border-bottom: 1px solid var(--border); }
+        .rank-badge { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-weight: bold; font-size: 0.9rem; }
+        .rank-1 { background: #fef3c7; color: #d97706; border: 1px solid #f59e0b; }
+        .rank-2 { background: #f1f5f9; color: #475569; border: 1px solid #94a3b8; }
+        .rank-3 { background: #ffedd5; color: #9a3412; border: 1px solid #ea580c; }
+        .user-info { display: flex; align-items: center; gap: 12px; }
+        .user-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .score-pill { padding: 4px 12px; border-radius: 20px; font-weight: 600; font-size: 0.9rem; background: rgba(16, 185, 129, 0.1); color: var(--success); }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <nav class="sidebar glass-card" id="sidebarNav"></nav>
+
+        <main class="content">
+            <header class="top-bar">
+                <div>
+                    <h1>Global Leaderboard</h1>
+                    <p style="color: var(--text-muted)">Top performing students across all categories</p>
+                </div>
+            </header>
+
+            <div class="glass-card leaderboard-card fade-in">
+                <table class="modern-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Student</th>
+                            <th>Accuracy</th>
+                            <th>Time Taken</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboardBody">
+                        <!-- JS will inject rows here -->
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/storage.js"></script>
+    <script src="js/app.js"></script> <!-- Required for Sidebar -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const results = JSON.parse(localStorage.getItem('oes_results') || "[]");
+            const tbody = document.getElementById('leaderboardBody');
+
+            if (results.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 40px; color: var(--text-muted);">No records found yet. Be the first to take the exam!</td></tr>`;
+                return;
+            }
+
+            // LOGIC: Group by user and find their BEST score
+            const bestScores = {};
+            results.forEach(res => {
+                // If user doesn't exist or this score is better, update
+                if (!bestScores[res.userName] || res.percentage > bestScores[res.userName].percentage) {
+                    bestScores[res.userName] = res;
+                }
+            });
+
+            // Convert back to array and sort by percentage DESC, then by timeTaken ASC
+            const sorted = Object.values(bestScores).sort((a, b) => {
+                if (b.percentage !== a.percentage) return b.percentage - a.percentage;
+                return a.timeTaken - b.timeTaken;
+            });
+
+            tbody.innerHTML = ''; // Clear loading state
+
+            sorted.forEach((res, index) => {
+                const rank = index + 1;
+                const date = new Date(res.date).toLocaleDateString();
+                const mins = Math.floor(res.timeTaken / 60);
+                const secs = res.timeTaken % 60;
+                
+                // Get initials for avatar
+                const initials = res.userName.split(' ').map(n => n[0]).join('').toUpperCase();
+
+                const row = `
+                    <tr class="fade-in" style="animation-delay: ${index * 0.1}s">
+                        <td>
+                            <div class="rank-badge ${rank <= 3 ? 'rank-' + rank : ''}">
+                                ${rank <= 3 ? '<i class="fas fa-crown" style="font-size: 0.7rem; margin-right: 2px;"></i>' : ''}${rank}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="user-info">
+                                <div class="user-avatar">${initials}</div>
+                                <div>
+                                    <div style="font-weight: 600;">${res.userName}</div>
+                                    <div style="font-size: 0.8rem; color: var(--text-muted)">Student</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="score-pill">${res.percentage}%</span></td>
+                        <td>${mins}m ${secs}s</td>
+                        <td style="color: var(--text-muted)">${date}</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        });
+    </script>
+</body>
+</html>

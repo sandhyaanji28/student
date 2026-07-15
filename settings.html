@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Settings | OES</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+
+</head>
+<body>
+    <div class="app-container">
+        <nav class="sidebar glass-card" id="sidebarNav"></nav>
+        <main class="content">
+            <h1>Application Settings</h1>
+            <div class="glass-card" style="padding: 30px; margin-top: 20px;">
+                <div class="settings-row" style="display: flex; justify-content: space-between; padding: 20px 0; border-bottom: 1px solid var(--border);">
+                    <div>
+                        <h3>Dark Mode</h3>
+                        <p>Enable high-contrast dark interface</p>
+                    </div>
+                    <input type="checkbox" id="darkModeToggle" onchange="toggleTheme()">
+                </div>
+                <div class="settings-row" style="display: flex; justify-content: space-between; padding: 20px 0;">
+                    <div>
+                        <h3>Clear Local Storage</h3>
+                        <p>Reset all exam data and users</p>
+                    </div>
+                    <button class="btn btn-danger" onclick="resetData()">Factory Reset</button>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="js/storage.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        document.getElementById('darkModeToggle').checked = localStorage.getItem('oes_theme') === 'dark';
+        
+        function toggleTheme() {
+            const isDark = document.getElementById('darkModeToggle').checked;
+            document.body.setAttribute('data-theme', isDark ? 'dark' : 'light');
+            localStorage.setItem('oes_theme', isDark ? 'dark' : 'light');
+        }
+
+        function resetData() {
+            if(confirm("Erase all data? You will be logged out.")) {
+                localStorage.clear();
+                window.location.href = 'index.html';
+            }
+        }
+    </script>
+</body>
+</html>

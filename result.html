@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Exam Results | OES</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/animations.css">
+    <link rel="stylesheet" href="css/result.css">
+
+    <style>
+        .circle {
+            stroke: #10b981;
+            fill: none;
+            stroke-width: 2.8;
+            stroke-linecap: round;
+            transition: stroke-dasharray 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #scorePercent {
+            font-weight: 800;
+            fill: #1e293b;
+            font-size: 0.5rem; /* For SVG coordinate system */
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="result-container">
+        <div class="glass-card result-card animate-entrance">
+            <h1 id="statusText">Processing...</h1>
+            
+            <div class="score-circle">
+                <svg viewBox="0 0 36 36" class="circular-chart">
+                    <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    <path id="scorePath" class="circle" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    <text x="18" y="20.35" class="percentage" id="scorePercent">0%</text>
+                </svg>
+            </div>
+
+            <div class="stats-summary">
+                <p>Accuracy: <strong id="accText">Calculating...</strong></p>
+                <p>Time: <strong id="timeText">--:--</strong></p>
+            </div>
+
+            <div class="actions">
+                <button class="btn btn-primary pulse" onclick="window.location.href='dashboard.html'">Back to Dashboard</button>
+                <button class="btn" onclick="window.print()">Print Result</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.onload = function() {
+            // 1. Load Data with Fallbacks
+            const raw = localStorage.getItem('oes_last_result');
+            if (!raw) {
+                document.getElementById('statusText').innerText = "No Result Found";
+                return;
+            }
+
+            const data = JSON.parse(raw);
+            console.log("Result Data Loaded:", data);
+
+            // 2. FORCE CALCULATE percentage to avoid any 0% errors
+            const score = parseInt(data.score) || 0;
+            const total = parseInt(data.total) || 10;
+            const finalPercentage = Math.round((score / total) * 100);
+
+            // 3. Update Text immediately (Accuracy and Time)
+            document.getElementById('accText').innerText = score + " / " + total;
+            
+            const mins = Math.floor(data.timeTaken / 60) || 0;
+            const secs = data.timeTaken % 60 || 0;
+            document.getElementById('timeText').innerText = mins + "m " + secs + "s";
+
+            // 4. ANIMATION LOGIC
+            const scorePercentText = document.getElementById('scorePercent');
+            const scoreCircle = document.getElementById('scorePath');
+
+            // Set the ring immediately
+            scoreCircle.setAttribute('stroke-dasharray', finalPercentage + ", 100");
+
+            // SAFE COUNT-UP
+            let startVal = 0;
+            const step = finalPercentage / 50; // finish in 50 steps
+            
+            if (finalPercentage === 0) {
+                scorePercentText.textContent = "0%";
+            } else {
+                const interval = setInterval(() => {
+                    startVal += step;
+                    if (startVal >= finalPercentage) {
+                        scorePercentText.textContent = finalPercentage + "%";
+                        clearInterval(interval);
+                    } else {
+                        scorePercentText.textContent = Math.floor(startVal) + "%";
+                    }
+                }, 20);
+            }
+
+            // 5. STATUS TEXT & THEME
+            const status = document.getElementById('statusText');
+            if (finalPercentage >= 50) {
+                status.innerText = "Congratulations! You Passed";
+                status.style.color = "#10b981";
+            } else {
+                status.innerText = "Better Luck Next Time";
+                status.style.color = "#ef4444";
+            }
+        };
+    </script>
+</body>
+</html>
